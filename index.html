@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Raio Daki Pro - Calculadora de Viabilidade</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #00D26A; --primary-dark: #00B894; --primary-light: #E8F9F0;
+            --secondary: #0F3460; --accent: #FF6B35; --danger: #FF4757; --danger-light: #FFE0E0;
+            --warning: #FFA502; --warning-light: #FFF3CD; --info: #3742FA; --info-light: #E8E9FF;
+            --success: #2ED573; --bg: #F8FAFC; --card: #FFFFFF; --text: #1E293B;
+            --text-secondary: #64748B; --text-muted: #94A3B8; --border: #E2E8F0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.1), 0 4px 10px rgba(0,0,0,0.05);
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --radius: 16px; --radius-sm: 12px; --radius-xs: 8px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { font-size: 14px; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+
+        .bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; pointer-events: none; }
+        .bg-animation::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 20% 80%, rgba(0,210,106,0.03) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,107,53,0.03) 0%, transparent 50%), radial-gradient(circle at 50% 50%, rgba(55,66,250,0.02) 0%, transparent 50%); animation: bgFloat 20s ease-in-out infinite; }
+        @keyframes bgFloat { 0%,100% { transform: translate(0,0) rotate(0deg); } 33% { transform: translate(-2%,-1%) rotate(1deg); } 66% { transform: translate(1%,2%) rotate(-1deg); } }
+
+        .header { background: linear-gradient(135deg, var(--secondary) 0%, #16213E 100%); padding: 1.5rem 0 1rem; position: relative; overflow: hidden; }
+        .header::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); opacity: 0.5; }
+        .header-content { max-width: 1200px; margin: 0 auto; padding: 0 1rem; position: relative; z-index: 1; }
+        .logo-section { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+        .logo-icon { width: 44px; height: 44px; flex-shrink: 0; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 6px 12px rgba(0,210,106,0.3); animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); box-shadow: 0 10px 20px rgba(0,210,106,0.4); } }
+        .logo-text h1 { font-size: 1.4rem; font-weight: 800; color: white; letter-spacing: -0.02em; line-height: 1.2; }
+        .logo-text h1 span { color: var(--primary); }
+        .logo-text p { color: rgba(255,255,255,0.7); font-size: 0.8rem; margin-top: 0.15rem; }
+
+        .header-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 1rem; }
+        @media (min-width: 640px) { .header-stats { grid-template-columns: repeat(4, 1fr); gap: 1rem; } }
+        .stat-card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius-xs); padding: 0.75rem; transition: all 0.3s ease; }
+        .stat-card:hover { background: rgba(255,255,255,0.15); transform: translateY(-2px); }
+        .stat-card .label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.6); margin-bottom: 0.25rem; }
+        .stat-card .value { font-size: 1.1rem; font-weight: 700; color: white; }
+        .stat-card .value.positive { color: var(--primary); }
+
+        .main-content { max-width: 1200px; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: 1fr; gap: 1rem; }
+        @media (min-width: 1024px) { .main-content { padding: 2rem; gap: 2rem; grid-template-columns: 1fr 1fr; } }
+
+        .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden; transition: all 0.3s ease; }
+        .card:hover { box-shadow: var(--shadow-lg); }
+        .card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .card-header .icon { width: 36px; height: 36px; border-radius: var(--radius-xs); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+        .card-header h2 { font-size: 1rem; font-weight: 700; }
+        .card-body { padding: 1rem 1.25rem; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text); margin-bottom: 0.35rem; }
+        .form-group .hint { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; line-height: 1.4; }
+        .form-group input[type="number"] { width: 100%; padding: 0.65rem 0.75rem; border: 2px solid var(--border); border-radius: var(--radius-xs); font-size: 0.9rem; font-family: 'Inter', sans-serif; transition: all 0.2s ease; background: white; -webkit-appearance: none; appearance: none; }
+        .form-group input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,210,106,0.1); }
+        .input-group { display: flex; align-items: stretch; }
+        .input-group .prefix { padding: 0.65rem 0.6rem; background: var(--bg); border: 2px solid var(--border); border-right: none; border-radius: var(--radius-xs) 0 0 var(--radius-xs); font-weight: 600; color: var(--text-secondary); font-size: 0.85rem; display: flex; align-items: center; flex-shrink: 0; }
+        .input-group input { border-radius: 0; border-left: none; }
+
+        .idle-highlight { background: linear-gradient(135deg, #FFF3CD 0%, #FFE0B2 100%); border: 2px solid var(--warning); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1rem; }
+        .idle-highlight .idle-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .idle-highlight .idle-header .emoji { font-size: 1.3rem; }
+        .idle-highlight .idle-header .title { font-weight: 700; font-size: 0.9rem; color: var(--warning); }
+        .idle-highlight .idle-desc { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; }
+        .idle-highlight .idle-value { font-size: 0.85rem; font-weight: 700; color: var(--warning); margin-top: 0.5rem; }
+
+        .toggle-group { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border); gap: 0.5rem; }
+        .toggle-group:last-child { border-bottom: none; }
+        .toggle-info { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1; }
+        .toggle-info .text { font-size: 0.85rem; font-weight: 600; }
+        .toggle-info .sub { font-size: 0.7rem; color: var(--text-muted); line-height: 1.3; }
+        .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #E5E7EB; border-radius: 24px; transition: 0.3s; }
+        .slider::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input:checked + .slider { background: var(--primary); }
+        input:checked + .slider::before { transform: translateX(20px); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.875rem 1.5rem; border: none; border-radius: var(--radius-xs); font-size: 0.95rem; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; transition: all 0.2s ease; width: 100%; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; box-shadow: 0 4px 12px rgba(0,210,106,0.3); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,210,106,0.4); }
+        .btn-primary:active { transform: translateY(0); }
+
+        .result-section { grid-column: 1 / -1; }
+        .results-hidden { display: none; }
+        .results-visible { display: block; animation: fadeIn 0.6s ease forwards; }
+
+        .verdict-card { background: linear-gradient(135deg, var(--secondary) 0%, #16213E 100%); border-radius: var(--radius); padding: 1.25rem; color: white; position: relative; overflow: hidden; margin-bottom: 1.5rem; }
+        .verdict-card::before { content: ''; position: absolute; top: -30%; right: -10%; width: 250px; height: 250px; background: radial-gradient(circle, rgba(0,210,106,0.15) 0%, transparent 70%); border-radius: 50%; }
+        .verdict-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; position: relative; z-index: 1; }
+        .verdict-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+        .verdict-icon.worth { background: linear-gradient(135deg, var(--primary) 0%, var(--success) 100%); box-shadow: 0 8px 16px rgba(0,210,106,0.3); }
+        .verdict-icon.caution { background: linear-gradient(135deg, var(--warning) 0%, #FF9F43 100%); box-shadow: 0 8px 16px rgba(255,165,2,0.3); }
+        .verdict-icon.not-worth { background: linear-gradient(135deg, var(--danger) 0%, #FF6348 100%); box-shadow: 0 8px 16px rgba(255,71,87,0.3); }
+        .verdict-title { font-size: 1.1rem; font-weight: 800; }
+        .verdict-subtitle { font-size: 0.8rem; opacity: 0.8; margin-top: 0.15rem; line-height: 1.3; }
+        .verdict-details { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; position: relative; z-index: 1; }
+        @media (min-width: 640px) { .verdict-details { grid-template-columns: repeat(3, 1fr); gap: 0.75rem; } }
+        @media (min-width: 1024px) { .verdict-details { grid-template-columns: repeat(5, 1fr); } }
+        .verdict-item { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius-xs); padding: 0.75rem; }
+        .verdict-item .label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; margin-bottom: 0.25rem; }
+        .verdict-item .value { font-size: 1rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+        .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+        @media (min-width: 640px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); gap: 1rem; } }
+        @media (min-width: 1024px) { .metrics-grid { grid-template-columns: repeat(4, 1fr); gap: 1.5rem; } }
+        .metric-card { background: var(--card); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .metric-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+        .metric-card.income::before { background: var(--primary); }
+        .metric-card.expense::before { background: var(--danger); }
+        .metric-card.profit::before { background: var(--info); }
+        .metric-card.hourly::before { background: var(--accent); }
+        .metric-card .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.25rem; }
+        .metric-card .header .title { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+        .metric-card .header .badge { padding: 0.2rem 0.5rem; border-radius: 20px; font-size: 0.65rem; font-weight: 600; }
+        .badge-success { background: var(--primary-light); color: var(--primary-dark); }
+        .badge-danger { background: var(--danger-light); color: var(--danger); }
+        .badge-warning { background: var(--warning-light); color: var(--warning); }
+        .badge-info { background: var(--info-light); color: var(--info); }
+        .metric-card .value { font-size: 1.3rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; margin-bottom: 0.25rem; }
+        @media (min-width: 640px) { .metric-card .value { font-size: 1.6rem; } }
+        .metric-card .value.income { color: var(--primary); }
+        .metric-card .value.expense { color: var(--danger); }
+        .metric-card .value.profit { color: var(--info); }
+        .metric-card .value.hourly { color: var(--accent); }
+        .metric-card .change { font-size: 0.75rem; display: flex; align-items: center; gap: 0.15rem; }
+        .change.positive { color: var(--primary); }
+        .change.negative { color: var(--danger); }
+        .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 0.4rem; }
+        .progress-bar .fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+        .progress-bar .fill.income { background: linear-gradient(90deg, var(--primary), var(--success)); }
+        .progress-bar .fill.expense { background: linear-gradient(90deg, var(--danger), #FF6B6B); }
+        .progress-bar .fill.profit { background: linear-gradient(90deg, var(--info), #3742FA); }
+
+        .charts-section { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        @media (min-width: 768px) { .charts-section { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; } }
+        .chart-card { background: var(--card); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .chart-card h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem; }
+        .chart-container { position: relative; height: 220px; }
+        @media (min-width: 640px) { .chart-container { height: 280px; } }
+
+        .comparison-section { background: var(--card); border-radius: var(--radius); padding: 1rem; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 1.5rem; }
+        .comparison-section h3 { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem; }
+        .comparison-mobile { display: block; }
+        .comparison-desktop { display: none; }
+        @media (min-width: 768px) { .comparison-mobile { display: none; } .comparison-desktop { display: block; } }
+        .app-card-mobile { background: var(--bg); border-radius: var(--radius-xs); padding: 0.875rem; margin-bottom: 0.5rem; border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+        .app-card-mobile.highlight { background: var(--primary-light); border-color: var(--primary); }
+        .app-card-mobile .app-info { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+        .app-card-mobile .app-info .emoji { font-size: 1.2rem; }
+        .app-card-mobile .app-info .name { font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+        .app-card-mobile .app-details { text-align: right; flex-shrink: 0; }
+        .app-card-mobile .app-details .rate { font-weight: 700; font-size: 0.85rem; color: var(--text); }
+        .app-card-mobile .app-details .score { font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 12px; font-weight: 700; margin-top: 0.15rem; display: inline-block; }
+        .comparison-table { width: 100%; border-collapse: collapse; }
+        .comparison-table th, .comparison-table td { padding: 0.875rem; text-align: left; border-bottom: 1px solid var(--border); }
+        .comparison-table th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; background: var(--bg); }
+        .comparison-table tr:hover { background: var(--bg); }
+        .comparison-table .app-name { font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
+        .comparison-table .score { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+        .score-high { background: var(--primary-light); color: var(--primary-dark); }
+        .score-medium { background: var(--warning-light); color: var(--warning); }
+        .score-low { background: var(--danger-light); color: var(--danger); }
+
+        .tips-section { background: linear-gradient(135deg, var(--primary-light) 0%, #E8F9F0 100%); border-radius: var(--radius); padding: 1.25rem; border: 2px solid rgba(0,210,106,0.2); margin-bottom: 1.5rem; }
+        .tips-section h3 { font-size: 1rem; font-weight: 700; color: var(--secondary); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem; }
+        .tips-grid { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+        @media (min-width: 480px) { .tips-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { .tips-grid { grid-template-columns: repeat(3, 1fr); } }
+        .tip-card { background: white; border-radius: var(--radius-sm); padding: 1rem; box-shadow: var(--shadow-sm); border-left: 4px solid var(--primary); transition: all 0.2s ease; }
+        .tip-card:hover { transform: translateX(3px); box-shadow: var(--shadow); }
+        .tip-card .emoji { font-size: 1.3rem; margin-bottom: 0.4rem; }
+        .tip-card h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.35rem; }
+        .tip-card p { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; }
+
+        .footer { text-align: center; padding: 1.5rem 1rem; color: var(--text-muted); font-size: 0.8rem; }
+        .footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } from { opacity: 0; transform: translateY(20px); } }
+        .fade-in { animation: fadeIn 0.5s ease forwards; opacity: 0; }
+        .slide-in { animation: slideIn 0.5s ease forwards; }
+        @keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px; background: var(--border); outline: none; margin-top: 0.4rem; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--primary); cursor: pointer; box-shadow: 0 2px 6px rgba(0,210,106,0.4); transition: all 0.2s ease; }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); box-shadow: 0 4px 12px rgba(0,210,106,0.5); }
+        .range-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+        .scenario-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.4rem; }
+        @media (min-width: 480px) { .scenario-cards { grid-template-columns: repeat(4, 1fr); } }
+        .scenario-card { background: var(--bg); border-radius: var(--radius-xs); padding: 0.75rem; text-align: center; cursor: pointer; transition: all 0.2s ease; border: 2px solid transparent; }
+        .scenario-card:hover { border-color: var(--primary); background: var(--primary-light); }
+        .scenario-card.active { border-color: var(--primary); background: var(--primary-light); }
+        .scenario-card .emoji { font-size: 1.5rem; margin-bottom: 0.25rem; }
+        .scenario-card .name { font-weight: 600; font-size: 0.8rem; }
+        .scenario-card .desc { font-size: 0.65rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo-icon">⚡</div>
+                <div class="logo-text">
+                    <h1>Raio <span>Daki</span> Pro</h1>
+                    <p>Calculadora Inteligente de Viabilidade</p>
+                </div>
+            </div>
+            <div class="header-stats">
+                <div class="stat-card"><div class="label">Ganho/Hora Est.</div><div class="value positive">~R$ 12-18</div></div>
+                <div class="stat-card"><div class="label">Ganho/Dia Est.</div><div class="value positive">~R$ 100</div></div>
+                <div class="stat-card"><div class="label">Ganho/Semana Est.</div><div class="value positive">~R$ 500</div></div>
+                <div class="stat-card"><div class="label">Ganho/Mes Est.</div><div class="value positive">~R$ 2.000</div></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="card slide-in">
+            <div class="card-header">
+                <div class="icon" style="background:var(--primary-light);color:var(--primary)">📊</div>
+                <h2>Configure Sua Jornada</h2>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label>Cenario Rapido</label>
+                    <div class="scenario-cards">
+                        <div class="scenario-card active" onclick="setScenario('conservative')">
+                            <div class="emoji">🐢</div><div class="name">Conservador</div><div class="desc">Poucas entregas</div>
+                        </div>
+                        <div class="scenario-card" onclick="setScenario('moderate')">
+                            <div class="emoji">🚶</div><div class="name">Moderado</div><div class="desc">Media mercado</div>
+                        </div>
+                        <div class="scenario-card" onclick="setScenario('aggressive')">
+                            <div class="emoji">🚀</div><div class="name">Agressivo</div><div class="desc">Maximo</div>
+                        </div>
+                        <div class="scenario-card" onclick="setScenario('rain')">
+                            <div class="emoji">🌧️</div><div class="name">Chuva</div><div class="desc">Incentivos</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Horas por Dia na Darkstore</label>
+                    <input type="range" id="hours" min="1" max="12" value="8" oninput="updateRangeValue('hours', this.value); updateIdlePreview()">
+                    <div class="range-labels"><span>1h</span><span id="hours-value" style="font-weight:700;color:var(--primary)">8h</span><span>12h</span></div>
+                </div>
+                <div class="form-group">
+                    <label>Dias por Semana</label>
+                    <input type="range" id="days" min="1" max="7" value="5" oninput="updateRangeValue('days', this.value)">
+                    <div class="range-labels"><span>1</span><span id="days-value" style="font-weight:700;color:var(--primary)">5 dias</span><span>7</span></div>
+                </div>
+
+                <!-- TEMPO OCIOSO - NOVO CAMPO IMPORTANTE -->
+                <div class="idle-highlight">
+                    <div class="idle-header">
+                        <span class="emoji">⏳</span>
+                        <span class="title">Tempo Ocioso na Darkstore</span>
+                    </div>
+                    <div class="idle-desc">
+                        Quanto tempo voce fica <strong>parado esperando</strong> pedidos na loja? 
+                        Esse tempo e pago (R$ 3-5/h) mas reduz drasticamente seu valor/hora real.
+                    </div>
+                    <div class="form-group" style="margin-top:0.75rem;margin-bottom:0">
+                        <label style="font-size:0.75rem">Tempo ocioso por dia (horas)</label>
+                        <input type="range" id="idleHours" min="0" max="6" value="2" step="0.5" oninput="updateRangeValue('idleHours', this.value); updateIdlePreview()">
+                        <div class="range-labels"><span>0h</span><span id="idleHours-value" style="font-weight:700;color:var(--warning)">2h</span><span>6h</span></div>
+                    </div>
+                    <div class="idle-value" id="idlePreview">
+                        De 8h na loja, voce trabalha efetivamente ~6h (25% do tempo parado)
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Entregas/Hora (so tempo ativo)</label>
+                    <input type="range" id="deliveriesPerHour" min="1" max="6" value="2.5" step="0.5" oninput="updateRangeValue('deliveriesPerHour', this.value)">
+                    <div class="range-labels"><span>1</span><span id="deliveriesPerHour-value" style="font-weight:700;color:var(--primary)">2.5</span><span>6</span></div>
+                    <div class="hint">Quantas entregas voce faz por hora <strong>quando esta realmente rodando</strong></div>
+                </div>
+                <div class="form-group">
+                    <label>Valor por Entrega (R$)</label>
+                    <div class="input-group"><span class="prefix">R$</span><input type="number" id="baseRate" value="8.50" step="0.50" min="3"></div>
+                    <div class="hint">Base + incentivos. Media: R$ 7-10</div>
+                </div>
+                <div class="form-group">
+                    <label>Distancia Media (km)</label>
+                    <input type="range" id="avgDistance" min="1" max="10" value="3" step="0.5" oninput="updateRangeValue('avgDistance', this.value)">
+                    <div class="range-labels"><span>1km</span><span id="avgDistance-value" style="font-weight:700;color:var(--primary)">3km</span><span>10km</span></div>
+                </div>
+                <div class="form-group">
+                    <label>Gasolina (R$/L)</label>
+                    <div class="input-group"><span class="prefix">R$</span><input type="number" id="fuelPrice" value="5.89" step="0.01" min="3"></div>
+                </div>
+                <div class="form-group">
+                    <label>Consumo (km/L)</label>
+                    <input type="number" id="consumption" value="35" step="1" min="10">
+                    <div class="hint">Moto: 30-40 | Bike: 999</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Condicoes Especiais</label>
+                    <div class="toggle-group">
+                        <div class="toggle-info"><span style="font-size:1.1rem">🌧️</span><div><div class="text">Chuva</div><div class="sub">+R$ 2-5/entrega</div></div></div>
+                        <label class="switch"><input type="checkbox" id="rainBonus"><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-group">
+                        <div class="toggle-info"><span style="font-size:1.1rem">🌙</span><div><div class="text">Noturno</div><div class="sub">+R$ 1-3/entrega</div></div></div>
+                        <label class="switch"><input type="checkbox" id="nightBonus"><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-group">
+                        <div class="toggle-info"><span style="font-size:1.1rem">🎯</span><div><div class="text">Meta</div><div class="sub">Bonus extra</div></div></div>
+                        <label class="switch"><input type="checkbox" id="goalBonus" checked><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-group">
+                        <div class="toggle-info"><span style="font-size:1.1rem">💰</span><div><div class="text">Gorjetas</div><div class="sub">100% repassadas</div></div></div>
+                        <label class="switch"><input type="checkbox" id="tips" checked><span class="slider"></span></label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Manutencao Mensal (R$)</label>
+                    <div class="input-group"><span class="prefix">R$</span><input type="number" id="maintenance" value="150" step="10" min="0"></div>
+                </div>
+                <div class="form-group">
+                    <label>Seguro/Outros (R$/mes)</label>
+                    <div class="input-group"><span class="prefix">R$</span><input type="number" id="insurance" value="50" step="10" min="0"></div>
+                </div>
+
+                <button class="btn btn-primary" onclick="calculate()">🚀 Calcular Viabilidade</button>
+            </div>
+        </div>
+
+        <div class="card slide-in" style="animation-delay:0.1s">
+            <div class="card-header">
+                <div class="icon" style="background:var(--info-light);color:var(--info)">ℹ️</div>
+                <h2>Sobre o Raio Daki</h2>
+            </div>
+            <div class="card-body">
+                <div style="margin-bottom:1.25rem">
+                    <h4 style="font-size:0.9rem;margin-bottom:0.5rem;color:var(--text)">🛒 O que e?</h4>
+                    <p style="font-size:0.82rem;color:var(--text-secondary);line-height:1.6">O <strong>Raio Daki</strong> e o app de entregas do supermercado digital Daki. Voce sai de uma <strong>Daki Store</strong> (loja fisica) com raio delimitado, sem cruzar a cidade inteira.</p>
+                </div>
+                <div style="margin-bottom:1.25rem">
+                    <h4 style="font-size:0.9rem;margin-bottom:0.5rem;color:var(--text)">✅ Vantagens</h4>
+                    <ul style="font-size:0.82rem;color:var(--text-secondary);line-height:1.7;padding-left:1.25rem">
+                        <li>🏪 <strong>Lojas com estrutura:</strong> banheiro, tomadas, micro-ondas</li>
+                        <li>📍 <strong>Raio curto:</strong> menos km rodados</li>
+                        <li>💵 <strong>Pagamento semanal:</strong> toda quarta via Pix</li>
+                        <li>💎 <strong>Gorjetas 100%:</strong> voce fica com tudo</li>
+                        <li>🌧️ <strong>Incentivos:</strong> extra por chuva e distancia</li>
+                        <li>📅 <strong>Slots flexiveis:</strong> escolha horarios no app Escala</li>
+                        <li>🛡️ <strong>Seguro Daki:</strong> cobertura para imprevistos</li>
+                        <li>📋 <strong>Apoio fiscal:</strong> ajuda com MEI</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom:1.25rem">
+                    <h4 style="font-size:0.9rem;margin-bottom:0.5rem;color:var(--text)">⚠️ Desvantagens</h4>
+                    <ul style="font-size:0.82rem;color:var(--text-secondary);line-height:1.7;padding-left:1.25rem">
+                        <li>⏳ <strong>Espera na loja:</strong> tempo ocioso aguardando pedidos</li>
+                        <li>📦 <strong>Pedidos pesados:</strong> sacolas de supermercado</li>
+                        <li>🚫 <strong>Sem vinculo:</strong> sem carteira assinada, ferias, 13o</li>
+                        <li>📱 <strong>Dois apps:</strong> Escala Plantoes + Raio Daki</li>
+                        <li>👕 <strong>EPI obrigatorio:</strong> colete refletivo e bota</li>
+                        <li>🎲 <strong>Demanda variavel:</strong> nem sempre ha pedidos</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 style="font-size:0.9rem;margin-bottom:0.5rem;color:var(--text)">📋 Requisitos</h4>
+                    <ul style="font-size:0.82rem;color:var(--text-secondary);line-height:1.7;padding-left:1.25rem">
+                        <li>🎂 18 anos ou mais</li>
+                        <li>🪪 Documento com foto</li>
+                        <li>🏦 Conta bancaria em seu nome + CPF</li>
+                        <li>🏍️ Moto ou Bicicleta</li>
+                        <li>📱 Celular com internet</li>
+                        <li>🎒 Bau ou mochila (bag)</li>
+                        <li>📇 CNH (para moto)</li>
+                        <li>🦺 Colete refletivo + bota</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="results" class="results-hidden result-section">
+            <div class="verdict-card" id="verdictCard">
+                <div class="verdict-header">
+                    <div class="verdict-icon" id="verdictIcon">🎯</div>
+                    <div>
+                        <div class="verdict-title" id="verdictTitle">Calculando...</div>
+                        <div class="verdict-subtitle" id="verdictSubtitle">Preencha os dados e clique em calcular</div>
+                    </div>
+                </div>
+                <div class="verdict-details" id="verdictDetails"></div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card income">
+                    <div class="header"><span class="title">💰 Receita</span><span class="badge badge-success">Bruto</span></div>
+                    <div class="value income" id="monthlyIncome">R$ 0,00</div>
+                    <div class="change positive" id="incomeChange">+0%</div>
+                    <div class="progress-bar"><div class="fill income" id="incomeBar" style="width:0%"></div></div>
+                </div>
+                <div class="metric-card expense">
+                    <div class="header"><span class="title">📉 Despesas</span><span class="badge badge-danger">Custos</span></div>
+                    <div class="value expense" id="monthlyExpense">R$ 0,00</div>
+                    <div class="change negative" id="expensePercent">0%</div>
+                    <div class="progress-bar"><div class="fill expense" id="expenseBar" style="width:0%"></div></div>
+                </div>
+                <div class="metric-card profit">
+                    <div class="header"><span class="title">📈 Lucro</span><span class="badge badge-info">Liquido</span></div>
+                    <div class="value profit" id="monthlyProfit">R$ 0,00</div>
+                    <div class="change" id="profitMargin">0% margem</div>
+                    <div class="progress-bar"><div class="fill profit" id="profitBar" style="width:0%"></div></div>
+                </div>
+                <div class="metric-card hourly">
+                    <div class="header"><span class="title">⏱️ R$/h</span><span class="badge badge-warning">Efetivo</span></div>
+                    <div class="value hourly" id="hourlyRate">R$ 0,00</div>
+                    <div class="change" id="hourlyComparison">vs minimo</div>
+                </div>
+            </div>
+
+            <!-- NOVO: Card de analise do tempo ocioso -->
+            <div class="card" style="margin-bottom:1.5rem; border: 2px solid var(--warning);">
+                <div class="card-header" style="background: linear-gradient(135deg, #FFF3CD 0%, #FFE0B2 100%);">
+                    <div class="icon" style="background: var(--warning-light); color: var(--warning);">⏳</div>
+                    <h2 style="color: var(--warning);">Impacto do Tempo Ocioso</h2>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Tempo na loja/mes</div>
+                            <div style="font-size: 1.2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--text);" id="idleTotalHours">0h</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Tempo ocioso/mes</div>
+                            <div style="font-size: 1.2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--warning);" id="idleTotalIdle">0h</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Tempo ativo/mes</div>
+                            <div style="font-size: 1.2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--primary);" id="idleTotalActive">0h</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">R$/h na loja (bruto)</div>
+                            <div style="font-size: 1.2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--info);" id="idleRateInStore">R$ 0,00</div>
+                        </div>
+                    </div>
+                    <div style="background: var(--bg); border-radius: var(--radius-xs); padding: 0.875rem; border-left: 4px solid var(--warning);">
+                        <div style="font-size: 0.85rem; font-weight: 700; color: var(--text); margin-bottom: 0.35rem;">💡 Analise</div>
+                        <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5;" id="idleAnalysis">
+                            Voce passa <strong>25% do tempo</strong> parado na darkstore. Isso reduz seu valor/hora real em aproximadamente <strong>R$ 3,50</strong>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-section">
+                <div class="chart-card"><h3>📊 Fluxo de Caixa</h3><div class="chart-container"><canvas id="cashflowChart"></canvas></div></div>
+                <div class="chart-card"><h3>🥧 Custos</h3><div class="chart-container"><canvas id="costChart"></canvas></div></div>
+            </div>
+            <div class="charts-section">
+                <div class="chart-card"><h3>📈 Projecao 12 Meses</h3><div class="chart-container"><canvas id="projectionChart"></canvas></div></div>
+                <div class="chart-card"><h3>⚡ Comparativo</h3><div class="chart-container"><canvas id="comparisonChart"></canvas></div></div>
+            </div>
+
+            <div class="comparison-section">
+                <h3>🏆 Comparativo Apps</h3>
+                <div class="comparison-mobile" id="comparisonMobile"></div>
+                <div class="comparison-desktop">
+                    <table class="comparison-table">
+                        <thead><tr><th>App</th><th>R$/h Est.</th><th>Flex.</th><th>Raio</th><th>Pagto</th><th>Score</th></tr></thead>
+                        <tbody>
+                            <tr style="background:var(--primary-light)"><td class="app-name">⚡ Raio Daki</td><td id="dakiHourly">R$ 12-18</td><td>⭐⭐⭐⭐</td><td>Curto ✅</td><td>Semanal</td><td><span class="score score-high">8.5/10</span></td></tr>
+                            <tr><td class="app-name">🍔 iFood</td><td>R$ 10-20</td><td>⭐⭐⭐⭐⭐</td><td>Longo</td><td>Semanal</td><td><span class="score score-high">8.0/10</span></td></tr>
+                            <tr><td class="app-name">🛒 Uber Eats</td><td>R$ 10-18</td><td>⭐⭐⭐⭐⭐</td><td>Médio</td><td>Semanal</td><td><span class="score score-medium">7.5/10</span></td></tr>
+                            <tr><td class="app-name">📦 Loggi</td><td>R$ 12-22</td><td>⭐⭐⭐</td><td>Longo</td><td>Quinzenal</td><td><span class="score score-medium">7.0/10</span></td></tr>
+                            <tr><td class="app-name">🛍️ Shopee</td><td>R$ 8-15</td><td>⭐⭐⭐⭐</td><td>Médio</td><td>Semanal</td><td><span class="score score-medium">6.5/10</span></td></tr>
+                            <tr><td class="app-name">🏪 Mercado Livre</td><td>R$ 10-16</td><td>⭐⭐⭐</td><td>Longo</td><td>Mensal</td><td><span class="score score-low">6.0/10</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tips-section">
+                <h3>💡 Dicas para Maximizar</h3>
+                <div class="tips-grid" id="tipsGrid"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>Raio Daki Pro © 2026</p>
+        <p style="margin-top:0.4rem;font-size:0.7rem">⚠️ Valores estimados. Ganhos reais podem variar.</p>
+    </footer>
+
+    <script>
+        let cashflowChart, costChart, projectionChart, comparisonChart;
+
+        const scenarios = {
+            conservative: { hours: 6, days: 4, deliveriesPerHour: 1.5, baseRate: 7.50, avgDistance: 2.5, fuelPrice: 5.89, consumption: 35, rainBonus: false, nightBonus: false, goalBonus: false, tips: true, maintenance: 100, insurance: 30, idleHours: 2 },
+            moderate: { hours: 8, days: 5, deliveriesPerHour: 2.5, baseRate: 8.50, avgDistance: 3, fuelPrice: 5.89, consumption: 35, rainBonus: false, nightBonus: false, goalBonus: true, tips: true, maintenance: 150, insurance: 50, idleHours: 2 },
+            aggressive: { hours: 10, days: 6, deliveriesPerHour: 4, baseRate: 9.50, avgDistance: 3.5, fuelPrice: 5.89, consumption: 35, rainBonus: false, nightBonus: true, goalBonus: true, tips: true, maintenance: 200, insurance: 50, idleHours: 1.5 },
+            rain: { hours: 8, days: 5, deliveriesPerHour: 3, baseRate: 10.50, avgDistance: 3, fuelPrice: 5.89, consumption: 35, rainBonus: true, nightBonus: false, goalBonus: true, tips: true, maintenance: 150, insurance: 50, idleHours: 1.5 }
+        };
+
+        function setScenario(name) {
+            const s = scenarios[name];
+            document.getElementById('hours').value = s.hours;
+            document.getElementById('days').value = s.days;
+            document.getElementById('deliveriesPerHour').value = s.deliveriesPerHour;
+            document.getElementById('baseRate').value = s.baseRate;
+            document.getElementById('avgDistance').value = s.avgDistance;
+            document.getElementById('fuelPrice').value = s.fuelPrice;
+            document.getElementById('consumption').value = s.consumption;
+            document.getElementById('rainBonus').checked = s.rainBonus;
+            document.getElementById('nightBonus').checked = s.nightBonus;
+            document.getElementById('goalBonus').checked = s.goalBonus;
+            document.getElementById('tips').checked = s.tips;
+            document.getElementById('maintenance').value = s.maintenance;
+            document.getElementById('insurance').value = s.insurance;
+            document.getElementById('idleHours').value = s.idleHours;
+            updateRangeValue('hours', s.hours);
+            updateRangeValue('days', s.days);
+            updateRangeValue('deliveriesPerHour', s.deliveriesPerHour);
+            updateRangeValue('avgDistance', s.avgDistance);
+            updateRangeValue('idleHours', s.idleHours);
+            updateIdlePreview();
+            document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        function updateRangeValue(id, value) {
+            let suffix = '';
+            if (id === 'hours') suffix = 'h';
+            else if (id === 'days') suffix = ' dias';
+            else if (id === 'avgDistance') suffix = 'km';
+            else if (id === 'idleHours') suffix = 'h';
+            document.getElementById(id + '-value').textContent = value + suffix;
+        }
+
+        function updateIdlePreview() {
+            const hours = parseFloat(document.getElementById('hours').value);
+            const idleHours = parseFloat(document.getElementById('idleHours').value);
+            const activeHours = hours - idleHours;
+            const percentIdle = ((idleHours / hours) * 100).toFixed(0);
+            document.getElementById('idlePreview').textContent = 
+                'De ' + hours + 'h na loja, voce trabalha efetivamente ~' + activeHours + 'h (' + percentIdle + '% do tempo parado)';
+        }
+
+        function formatMoney(value) {
+            return 'R$ ' + value.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function calculate() {
+            const hours = parseFloat(document.getElementById('hours').value);
+            const days = parseFloat(document.getElementById('days').value);
+            const idleHours = parseFloat(document.getElementById('idleHours').value);
+            const activeHoursPerDay = hours - idleHours;
+            const deliveriesPerHour = parseFloat(document.getElementById('deliveriesPerHour').value);
+            const baseRate = parseFloat(document.getElementById('baseRate').value);
+            const avgDistance = parseFloat(document.getElementById('avgDistance').value);
+            const fuelPrice = parseFloat(document.getElementById('fuelPrice').value);
+            const consumption = parseFloat(document.getElementById('consumption').value);
+            const rainBonus = document.getElementById('rainBonus').checked;
+            const nightBonus = document.getElementById('nightBonus').checked;
+            const goalBonus = document.getElementById('goalBonus').checked;
+            const tips = document.getElementById('tips').checked;
+            const maintenance = parseFloat(document.getElementById('maintenance').value);
+            const insurance = parseFloat(document.getElementById('insurance').value);
+
+            const weeklyHoursInStore = hours * days;
+            const monthlyHoursInStore = weeklyHoursInStore * 4.33;
+            const weeklyIdleHours = idleHours * days;
+            const monthlyIdleHours = weeklyIdleHours * 4.33;
+            const monthlyActiveHours = monthlyHoursInStore - monthlyIdleHours;
+
+            const dailyDeliveries = activeHoursPerDay * deliveriesPerHour;
+            const weeklyDeliveries = dailyDeliveries * days;
+            const monthlyDeliveries = weeklyDeliveries * 4.33;
+
+            let ratePerDelivery = baseRate;
+            if (rainBonus) ratePerDelivery += 3;
+            if (nightBonus) ratePerDelivery += 2;
+
+            let deliveryIncome = monthlyDeliveries * ratePerDelivery;
+            if (goalBonus) deliveryIncome *= 1.05;
+            if (tips) deliveryIncome += (monthlyDeliveries * 0.1 * 3);
+
+            const idleRate = 4;
+            const idleIncome = monthlyIdleHours * idleRate;
+
+            const monthlyIncome = deliveryIncome + idleIncome;
+
+            const monthlyKm = monthlyDeliveries * avgDistance * 2;
+            const fuelCost = (monthlyKm / consumption) * fuelPrice;
+            const totalFixedCosts = maintenance + insurance;
+            const monthlyExpense = fuelCost + totalFixedCosts;
+            const monthlyProfit = monthlyIncome - monthlyExpense;
+
+            const hourlyRate = monthlyProfit / monthlyHoursInStore;
+            const hourlyRateActive = monthlyProfit / monthlyActiveHours;
+            const profitMargin = (monthlyProfit / monthlyIncome) * 100;
+
+            document.getElementById('results').classList.remove('results-hidden');
+            document.getElementById('results').classList.add('results-visible');
+
+            document.getElementById('monthlyIncome').textContent = formatMoney(monthlyIncome);
+            document.getElementById('monthlyExpense').textContent = formatMoney(monthlyExpense);
+            document.getElementById('monthlyProfit').textContent = formatMoney(monthlyProfit);
+            document.getElementById('hourlyRate').textContent = formatMoney(hourlyRate);
+            document.getElementById('expensePercent').textContent = ((monthlyExpense / monthlyIncome) * 100).toFixed(1) + '% da receita';
+            document.getElementById('profitMargin').textContent = profitMargin.toFixed(1) + '% margem';
+
+            const minWage = 7.50;
+            const vsMinWage = ((hourlyRate / minWage) - 1) * 100;
+            document.getElementById('hourlyComparison').textContent = (vsMinWage >= 0 ? '+' : '') + vsMinWage.toFixed(0) + '% vs minimo';
+            document.getElementById('hourlyComparison').className = 'change ' + (vsMinWage >= 0 ? 'positive' : 'negative');
+
+            document.getElementById('incomeBar').style.width = '100%';
+            document.getElementById('expenseBar').style.width = Math.min((monthlyExpense / monthlyIncome) * 100, 100) + '%';
+            document.getElementById('profitBar').style.width = Math.max((monthlyProfit / monthlyIncome) * 100, 0) + '%';
+
+            document.getElementById('dakiHourly').textContent = 'R$ ' + hourlyRate.toFixed(0) + '-' + (hourlyRateActive).toFixed(0);
+
+            document.getElementById('idleTotalHours').textContent = monthlyHoursInStore.toFixed(0) + 'h';
+            document.getElementById('idleTotalIdle').textContent = monthlyIdleHours.toFixed(0) + 'h (' + ((monthlyIdleHours/monthlyHoursInStore)*100).toFixed(0) + '%)';
+            document.getElementById('idleTotalActive').textContent = monthlyActiveHours.toFixed(0) + 'h (' + ((monthlyActiveHours/monthlyHoursInStore)*100).toFixed(0) + '%)';
+            document.getElementById('idleRateInStore').textContent = formatMoney(monthlyIncome / monthlyHoursInStore) + '/h';
+
+            const idlePercent = ((idleHours / hours) * 100).toFixed(0);
+            const impactText = idleHours > 0 
+                ? 'Voce passa <strong>' + idlePercent + '% do tempo</strong> parado na darkstore. Isso reduz seu valor/hora real de <strong>' + formatMoney(hourlyRateActive) + '</strong> (so tempo ativo) para <strong>' + formatMoney(hourlyRate) + '</strong> (tempo total na loja). <br><br>Dica: Tente reservar slots nos horarios de pico (11h-13h e 18h-20h) para reduzir o tempo de espera.'
+                : 'Voce nao tem tempo ocioso registrado. Seu valor/hora e o maximo possivel: <strong>' + formatMoney(hourlyRate) + '</strong>. <br><br>Dica: Na pratica, sempre ha algum tempo de espera. Considere adicionar 0.5h-1h para calculos mais realistas.';
+            document.getElementById('idleAnalysis').innerHTML = impactText;
+
+            const weeklyProfit = monthlyProfit / 4.33;
+            const dailyProfit = weeklyProfit / days;
+            const deliveriesPerHourCalc = monthlyDeliveries / monthlyActiveHours;
+            const deliveriesPerDay = monthlyDeliveries / (days * 4.33);
+            const deliveriesPerWeek = monthlyDeliveries / 4.33;
+
+            updateVerdict(monthlyProfit, hourlyRate, profitMargin, monthlyHoursInStore, monthlyDeliveries, idleHours, days, hours, deliveriesPerHourCalc, deliveriesPerDay, deliveriesPerWeek, dailyProfit, weeklyProfit);
+            updateCharts(monthlyIncome, monthlyExpense, monthlyProfit, fuelCost, totalFixedCosts, hourlyRate, monthlyHoursInStore);
+            updateTips(monthlyProfit, hourlyRate, profitMargin, rainBonus, nightBonus, goalBonus, idleHours);
+            updateComparisonMobile(hourlyRate);
+
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function updateVerdict(profit, hourly, margin, hours, deliveries, idleHours, days, hoursPerDay, deliveriesPerHourCalc, deliveriesPerDay, deliveriesPerWeek, dailyProfit, weeklyProfit) {
+            const icon = document.getElementById('verdictIcon');
+            const title = document.getElementById('verdictTitle');
+            const subtitle = document.getElementById('verdictSubtitle');
+            const details = document.getElementById('verdictDetails');
+
+            let verdict;
+            if (profit < 0) {
+                verdict = { icon: 'not-worth', emoji: '❌', title: 'NAO VALE A PENA', subtitle: 'Voce esta perdendo dinheiro. Reavalie urgentemente!' };
+            } else if (hourly < 10) {
+                verdict = { icon: 'caution', emoji: '⚠️', title: 'VALE COM CUIDADO', subtitle: 'Lucro baixo. Aumente entregas ou reduza custos.' };
+            } else if (hourly < 18) {
+                verdict = { icon: 'worth', emoji: '✅', title: 'VALE A PENA!', subtitle: 'Boa relacao custo-beneficio. Continue assim!' };
+            } else {
+                verdict = { icon: 'worth', emoji: '🚀', title: 'VALE MUITO A PENA!', subtitle: 'Excelente retorno! Voce esta maximizando seus ganhos.' };
+            }
+
+            icon.className = 'verdict-icon ' + verdict.icon;
+            icon.textContent = verdict.emoji;
+            title.textContent = verdict.title;
+            subtitle.textContent = verdict.subtitle;
+
+            details.innerHTML = `
+                <div class="verdict-item"><div class="label">Entregas/Hora</div><div class="value">${deliveriesPerHourCalc.toFixed(1)}</div></div>
+                <div class="verdict-item"><div class="label">Entregas/Dia</div><div class="value">${deliveriesPerDay.toFixed(0)}</div></div>
+                <div class="verdict-item"><div class="label">Entregas/Semana</div><div class="value">${deliveriesPerWeek.toFixed(0)}</div></div>
+                <div class="verdict-item"><div class="label">Entregas/Mes</div><div class="value">${deliveries.toFixed(0)}</div></div>
+                <div class="verdict-item"><div class="label">Ganho/Hora</div><div class="value">${formatMoney(hourly)}</div></div>
+                <div class="verdict-item"><div class="label">Ganho/Dia</div><div class="value">${formatMoney(dailyProfit)}</div></div>
+                <div class="verdict-item"><div class="label">Ganho/Semana</div><div class="value">${formatMoney(weeklyProfit)}</div></div>
+                <div class="verdict-item"><div class="label">Ganho/Mes</div><div class="value">${formatMoney(profit)}</div></div>
+                <div class="verdict-item"><div class="label">Margem</div><div class="value">${margin.toFixed(1)}%</div></div>
+                <div class="verdict-item"><div class="label">Horas/Mes</div><div class="value">${hours.toFixed(0)}h</div></div>
+            `;
+        }
+
+        function updateCharts(income, expense, profit, fuelCost, fixedCosts, hourlyRate, monthlyHours) {
+            const ctx1 = document.getElementById('cashflowChart').getContext('2d');
+            const ctx2 = document.getElementById('costChart').getContext('2d');
+            const ctx3 = document.getElementById('projectionChart').getContext('2d');
+            const ctx4 = document.getElementById('comparisonChart').getContext('2d');
+
+            if (cashflowChart) cashflowChart.destroy();
+            if (costChart) costChart.destroy();
+            if (projectionChart) projectionChart.destroy();
+            if (comparisonChart) comparisonChart.destroy();
+
+            cashflowChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Receita', 'Despesas', 'Lucro'],
+                    datasets: [{
+                        label: 'Valores (R$)',
+                        data: [income, expense, profit],
+                        backgroundColor: ['#00D26A', '#FF4757', '#3742FA'],
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } }
+                }
+            });
+
+            costChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Combustivel', 'Manutencao', 'Seguro/Outros'],
+                    datasets: [{
+                        data: [fuelCost, document.getElementById('maintenance').value, document.getElementById('insurance').value],
+                        backgroundColor: ['#FF4757', '#FFA502', '#3742FA'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } } }
+                }
+            });
+
+            const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            const projectedIncome = months.map((_, i) => income * (1 + (i * 0.02)));
+            const projectedExpense = months.map((_, i) => expense * (1 + (i * 0.01)));
+            const projectedProfit = months.map((_, i) => projectedIncome[i] - projectedExpense[i]);
+
+            projectionChart = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        { label: 'Receita', data: projectedIncome, borderColor: '#00D26A', backgroundColor: 'rgba(0,210,106,0.1)', fill: true, tension: 0.4 },
+                        { label: 'Despesa', data: projectedExpense, borderColor: '#FF4757', backgroundColor: 'rgba(255,71,87,0.1)', fill: true, tension: 0.4 },
+                        { label: 'Lucro', data: projectedProfit, borderColor: '#3742FA', backgroundColor: 'rgba(55,66,250,0.1)', fill: true, tension: 0.4 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8, font: { size: 10 } } } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+                }
+            });
+
+            const apps = ['Raio Daki', 'iFood', 'Uber Eats', 'Loggi', 'Shopee', 'Mercado Livre'];
+            const appRates = [hourlyRate, 15, 14, 17, 11.5, 13];
+
+            comparisonChart = new Chart(ctx4, {
+                type: 'bar',
+                data: {
+                    labels: apps,
+                    datasets: [{
+                        label: 'R$/hora',
+                        data: appRates,
+                        backgroundColor: apps.map((_, i) => i === 0 ? '#00D26A' : '#94A3B8'),
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f0f0f0' } }, x: { grid: { display: false }, ticks: { font: { size: 9 } } } }
+                }
+            });
+        }
+
+        function updateTips(profit, hourly, margin, rain, night, goal, idleHours) {
+            const tips = [];
+            if (profit < 500) {
+                tips.push({ emoji: '📈', title: 'Aumente suas entregas', text: 'Tente fazer mais entregas por hora ativa ou trabalhar mais dias. Cada entrega extra e lucro liquido.' });
+                tips.push({ emoji: '⛽', title: 'Reduza custos de combustivel', text: 'Mantenha a moto bem regulada. Um consumo de 35 km/l e ideal. Verifique calibragem dos pneus.' });
+            }
+            if (idleHours > 2) {
+                tips.push({ emoji: '⏳', title: 'Reduza o tempo ocioso', text: 'Voce esta parado muito tempo na darkstore. Tente reservar slots nos horarios de pico (11h-13h, 18h-20h).' });
+            }
+            if (!rain) tips.push({ emoji: '🌧️', title: 'Trabalhe na chuva', text: 'O Raio Daki paga incentivos de R$ 2-5 por entrega em dias de chuva. Aproveite!' });
+            if (!night) tips.push({ emoji: '🌙', title: 'Horario noturno paga mais', text: 'Entregas noturnas tem adicional. Experimente trabalhar das 18h as 22h.' });
+            if (!goal) tips.push({ emoji: '🎯', title: 'Atinja as metas', text: 'O bonus por meta pode aumentar seus ganhos em 5-10%. Foque em consistencia.' });
+            if (margin > 30) tips.push({ emoji: '💰', title: 'Margem excelente!', text: 'Sua margem de lucro esta otima. Considere guardar uma reserva para meses mais fracos.' });
+            tips.push({ emoji: '📅', title: 'Reserve slots populares', text: 'Os melhores horarios esgotam rapido no app Escala. Reserve com antecedencia.' });
+            tips.push({ emoji: '🎒', title: 'Invista em equipamento', text: 'Um bom bau termico e mochila de qualidade protegem os produtos e evitam problemas.' });
+            tips.push({ emoji: '📋', title: 'Regularize seu MEI', text: 'Use o apoio fiscal da Daki. Ter CNPJ abre portas para credito e beneficios.' });
+
+            const grid = document.getElementById('tipsGrid');
+            grid.innerHTML = tips.slice(0, 6).map(t => `
+                <div class="tip-card">
+                    <div class="emoji">${t.emoji}</div>
+                    <h4>${t.title}</h4>
+                    <p>${t.text}</p>
+                </div>
+            `).join('');
+        }
+
+        function updateComparisonMobile(dakiRate) {
+            const apps = [
+                { name: 'Raio Daki', emoji: '⚡', rate: 'R$ ' + dakiRate.toFixed(0) + '/h', score: '8.5', scoreClass: 'score-high', highlight: true },
+                { name: 'iFood', emoji: '🍔', rate: 'R$ 10-20/h', score: '8.0', scoreClass: 'score-high', highlight: false },
+                { name: 'Uber Eats', emoji: '🛒', rate: 'R$ 10-18/h', score: '7.5', scoreClass: 'score-medium', highlight: false },
+                { name: 'Loggi', emoji: '📦', rate: 'R$ 12-22/h', score: '7.0', scoreClass: 'score-medium', highlight: false },
+                { name: 'Shopee', emoji: '🛍️', rate: 'R$ 8-15/h', score: '6.5', scoreClass: 'score-medium', highlight: false },
+                { name: 'Mercado Livre', emoji: '🏪', rate: 'R$ 10-16/h', score: '6.0', scoreClass: 'score-low', highlight: false }
+            ];
+
+            document.getElementById('comparisonMobile').innerHTML = apps.map(app => `
+                <div class="app-card-mobile ${app.highlight ? 'highlight' : ''}">
+                    <div class="app-info">
+                        <span class="emoji">${app.emoji}</span>
+                        <span class="name">${app.name}</span>
+                    </div>
+                    <div class="app-details">
+                        <div class="rate">${app.rate}</div>
+                        <span class="score ${app.scoreClass}">${app.score}/10</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
